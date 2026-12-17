@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nunif / Waifu2x Image Upscaler</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.5rem; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    header a { color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 16px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .dropzone p { font-size: 0.9rem; color: var(--muted); }
+    .dropzone strong { color: var(--text); }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      margin-top: 10px;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .preview-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .compare-wrapper {
+      position: relative;
+      width: 100%;
+      max-height: 520px;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #020617;
+      display: none;
+    }
+
+    .compare-wrapper img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+    }
+
+    .after-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .slider-control {
+      width: 100%;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Nunif / Waifu2x Image Upscaler</h1>
+        <p>Antarmuka web untuk memproses gambar lewat backend Python <code>nagadomi/nunif</code></p>
+      </div>
+      <a href="https://github.com/nagadomi/nunif" target="_blank" rel="noopener">GitHub Repo ↗</a>
+    </header>
+
+    <div class="grid">
+      <!-- Panel Pengaturan -->
+      <div class="card">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <p><strong>Klik atau tarik gambar ke sini</strong></p>
+          <p id="fileName" style="margin-top: 6px;">PNG, JPG, WebP</p>
+        </div>
+
+        <div class="field">
+          <label for="apiUrl">Backend API Endpoint</label>
+          <input type="text" id="apiUrl" value="http://localhost:8000/api/upscale" />
+        </div>
+
+        <div class="field">
+          <label for="style">Model / Style</label>
+          <select id="style">
+            <option value="art">Art / Anime / Ilustrasi</option>
+            <option value="art_scan">Art Scan</option>
+            <option value="photo">Photo (Foto Asli)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="noiseLevel">Noise Reduction (Denoise)</label>
+          <select id="noiseLevel">
+            <option value="-1">None (-1)</option>
+            <option value="0">Low (0)</option>
+            <option value="1" selected>Medium (1)</option>
+            <option value="2">High (2)</option>
+            <option value="3">Highest (3)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="scale">Scale Factor</label>
+          <select id="scale">
+            <option value="1">1x (Hanya Denoise)</option>
+            <option value="2" selected>2x Upscale</option>
+            <option value="4">4x Upscale</option>
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="demoMode" checked />
+          Mode Simulasi (pakai Canvas browser jika server belum aktif)
+        </label>
+
+        <button class="btn" id="upscaleBtn" disabled>Upscale Gambar</button>
+        <a class="btn btn-secondary" id="downloadBtn" style="display: none;" download="upscaled.png">Download Hasil</a>
+        <div class="status" id="statusText">Silakan pilih gambar terlebih dahulu.</div>
+      </div>
+
+      <!-- Panel Preview -->
+      <div class="card preview-area">
+        <div class="placeholder" id="placeholder">
+          Belum ada gambar yang dipilih.<br />
+          Hasil perbandingan <strong>Before / After</strong> akan muncul di sini.
+        </div>
+
+        <div class="compare-wrapper" id="compareWrapper">
+          <img id="beforeImg" alt="Before" />
+          <div class="after-layer" id="afterLayer">
+            <img id="afterImg" alt="After" />
+          </div>
+        </div>
+
+        <div class="slider-control" id="sliderControl">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
+            <span>Before (Original)</span>
+            <span class="badge" id="dimInfo">-</span>
+            <span>After (Upscaled)</span>
+          </div>
+          <input type="range" id="compareSlider" min="0" max="100" value="50" style="width:100%;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileName = document.getElementById('fileName');
+    const upscaleBtn = document.getElementById('upscaleBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusText = document.getElementById('statusText');
+    const placeholder = document.getElementById('placeholder');
+    const compareWrapper = document.getElementById('compareWrapper');
+    const beforeImg = document.getElementById('beforeImg');
+    const afterImg = document.getElementById('afterImg');
+    const afterLayer = document.getElementById('afterLayer');
+    const sliderControl = document.getElementById('sliderControl');
+    const compareSlider = document.getElementById('compareSlider');
+    const dimInfo = document.getElementById('dimInfo');
+    const demoMode = document.getElementById('demoMode');
+
+    let selectedFile = null;
+    let originalDataUrl = null;
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        statusText.textContent = 'File harus berupa gambar.';
+        return;
+      }
+      selectedFile = file;
+      fileName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      upscaleBtn.disabled = false;
+      downloadBtn.style.display = 'none';
+      statusText.textContent = 'Siap diproses.';
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        originalDataUrl = e.target.result;
+        beforeImg.src = originalDataUrl;
+        afterImg.src = originalDataUrl;
+        placeholder.style.display = 'none';
+        compareWrapper.style.display = 'block';
+        sliderControl.style.display = 'none';
+        afterLayer.style.clipPath = 'inset(0 0 0 100%)';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    compareSlider.addEventListener('input', () => {
+      const val = compareSlider.value;
+      afterLayer.style.clipPath = `inset(0 0 0 ${100 - val}%)`;
+    });
+
+    upscaleBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      const scale = parseInt(document.getElementById('scale').value, 10);
+      const style = document.getElementById('style').value;
+      const noise = document.getElementById('noiseLevel').value;
+      const apiUrl = document.getElementById('apiUrl').value.trim();
+
+      upscaleBtn.disabled = true;
+      statusText.textContent = 'Sedang memproses gambar...';
+
+      try {
+        if (demoMode.checked) {
+          // Simulasi upscale menggunakan HTML5 Canvas (bukan model AI nunif asli)
+          const resultUrl = await simulateUpscale(originalDataUrl, scale);
+          showResult(resultUrl, `${scale}x (Simulasi Canvas)`);
+          statusText.textContent = 'Selesai (Mode Simulasi). Matikan centang simulasi untuk pakai server nunif.';
+        } else {
+          // Kirim ke backend Python nunif / waifu2x
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+          formData.append('style', style);
+          formData.append('noise_level', noise);
+          formData.append('scale', scale);
+
+          const res = await fetch(apiUrl, { method: 'POST', body: formData });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const blob = await res.blob();
+          const resultUrl = URL.createObjectURL(blob);
+          showResult(resultUrl, `${scale}x (Nunif API)`);
+          statusText.textContent = 'Upscale berhasil dari server nunif!';
+        }
+      } catch (err) {
+        statusText.textContent = `Gagal terhubung ke API (${err.message}). Pastikan server Python sudah jalan.`;
+      } finally {
+        upscaleBtn.disabled = false;
+      }
+    });
+
+    function showResult(url, label) {
+      afterImg.src = url;
+      downloadBtn.href = url;
+      downloadBtn.download = `nunif_upscaled_${selectedFile.name.replace(/\.[^/.]+$/, '')}.png`;
+      downloadBtn.style.display = 'inline-block';
+      sliderControl.style.display = 'block';
+      compareSlider.value = 50;
+      afterLayer.style.clipPath = 'inset(0 0 0 50%)';
+      dimInfo.textContent = label;
+    }
+
+    function simulateUpscale(dataUrl, scale) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = dataUrl;
+      });
+    }
+  </script>
+</body>
+</html>

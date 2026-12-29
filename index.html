@@ -3,408 +3,312 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nunif / Waifu2x Image Upscaler</title>
+  <title>Nunif (Waifu2x) Image Upscaler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 24px;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
-
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
+    .drop-zone {
+      border: 2px dashed #475569;
+      transition: all 0.2s ease;
     }
-
-    header {
-      margin-bottom: 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+    .drop-zone.dragover {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.1);
     }
-
-    header h1 { font-size: 1.5rem; }
-    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    header a { color: var(--accent); text-decoration: none; font-size: 0.9rem; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 768px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-    }
-
-    .field { margin-bottom: 16px; }
-    label {
-      display: block;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    input[type="text"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 10px;
-      padding: 28px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 16px;
-    }
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.06);
-    }
-    .dropzone p { font-size: 0.9rem; color: var(--muted); }
-    .dropzone strong { color: var(--text); }
-
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #082f49;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .btn:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
-      margin-top: 10px;
-      text-decoration: none;
-      display: inline-block;
-      text-align: center;
-    }
-
-    .preview-area {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 420px;
-    }
-
-    .placeholder {
-      color: var(--muted);
-      font-size: 0.95rem;
-      text-align: center;
-    }
-
-    .compare-wrapper {
-      position: relative;
-      width: 100%;
-      max-height: 520px;
-      overflow: hidden;
-      border-radius: 10px;
-      background: #020617;
-      display: none;
-    }
-
-    .compare-wrapper img {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 520px;
+    .preview-box img {
+      max-height: 420px;
       object-fit: contain;
-    }
-
-    .after-layer {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      clip-path: inset(0 0 0 50%);
-    }
-
-    .slider-control {
-      width: 100%;
-      margin-top: 14px;
-      display: none;
-    }
-
-    .status {
-      margin-top: 12px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    .badge {
-      font-size: 0.75rem;
-      padding: 4px 8px;
-      border-radius: 99px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 16px;
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <header>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1>Nunif / Waifu2x Image Upscaler</h1>
-        <p>Antarmuka web untuk memproses gambar lewat backend Python <code>nagadomi/nunif</code></p>
+        <h1 class="text-xl font-bold text-sky-400">Nunif Image Upscaler</h1>
+        <p class="text-xs text-slate-400">Web UI untuk <a href="https://github.com/nagadomi/nunif" target="_blank" class="underline hover:text-sky-300">nagadomi/nunif (waifu2x)</a></p>
       </div>
-      <a href="https://github.com/nagadomi/nunif" target="_blank" rel="noopener">GitHub Repo ↗</a>
-    </header>
-
-    <div class="grid">
-      <!-- Panel Pengaturan -->
-      <div class="card">
-        <div class="dropzone" id="dropzone">
-          <input type="file" id="fileInput" accept="image/*" hidden />
-          <p><strong>Klik atau tarik gambar ke sini</strong></p>
-          <p id="fileName" style="margin-top: 6px;">PNG, JPG, WebP</p>
-        </div>
-
-        <div class="field">
-          <label for="apiUrl">Backend API Endpoint</label>
-          <input type="text" id="apiUrl" value="http://localhost:8000/api/upscale" />
-        </div>
-
-        <div class="field">
-          <label for="style">Model / Style</label>
-          <select id="style">
-            <option value="art">Art / Anime / Ilustrasi</option>
-            <option value="art_scan">Art Scan</option>
-            <option value="photo">Photo (Foto Asli)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="noiseLevel">Noise Reduction (Denoise)</label>
-          <select id="noiseLevel">
-            <option value="-1">None (-1)</option>
-            <option value="0">Low (0)</option>
-            <option value="1" selected>Medium (1)</option>
-            <option value="2">High (2)</option>
-            <option value="3">Highest (3)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="scale">Scale Factor</label>
-          <select id="scale">
-            <option value="1">1x (Hanya Denoise)</option>
-            <option value="2" selected>2x Upscale</option>
-            <option value="4">4x Upscale</option>
-          </select>
-        </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" id="demoMode" checked />
-          Mode Simulasi (pakai Canvas browser jika server belum aktif)
-        </label>
-
-        <button class="btn" id="upscaleBtn" disabled>Upscale Gambar</button>
-        <a class="btn btn-secondary" id="downloadBtn" style="display: none;" download="upscaled.png">Download Hasil</a>
-        <div class="status" id="statusText">Silakan pilih gambar terlebih dahulu.</div>
-      </div>
-
-      <!-- Panel Preview -->
-      <div class="card preview-area">
-        <div class="placeholder" id="placeholder">
-          Belum ada gambar yang dipilih.<br />
-          Hasil perbandingan <strong>Before / After</strong> akan muncul di sini.
-        </div>
-
-        <div class="compare-wrapper" id="compareWrapper">
-          <img id="beforeImg" alt="Before" />
-          <div class="after-layer" id="afterLayer">
-            <img id="afterImg" alt="After" />
-          </div>
-        </div>
-
-        <div class="slider-control" id="sliderControl">
-          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
-            <span>Before (Original)</span>
-            <span class="badge" id="dimInfo">-</span>
-            <span>After (Upscaled)</span>
-          </div>
-          <input type="range" id="compareSlider" min="0" max="100" value="50" style="width:100%;" />
-        </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="apiUrl" class="text-xs text-slate-400 whitespace-nowrap">Backend URL:</label>
+        <input
+          type="text"
+          id="apiUrl"
+          value="http://127.0.0.1:5000/api/upscale"
+          class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-xs text-slate-200 w-full sm:w-64 focus:outline-none focus:border-sky-500"
+          placeholder="http://127.0.0.1:5000/api/upscale"
+        />
       </div>
     </div>
-  </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Panel Kontrol -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-5 h-fit">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Pengaturan Upscale</h2>
+
+        <!-- Upload Area -->
+        <div id="dropZone" class="drop-zone rounded-lg p-6 text-center cursor-pointer hover:border-sky-500">
+          <input type="file" id="imageInput" accept="image/png, image/jpeg, image/webp" class="hidden" />
+          <div id="uploadPrompt">
+            <p class="text-sm text-slate-300 font-medium">Klik atau seret gambar ke sini</p>
+            <p class="text-xs text-slate-500 mt-1">Mendukung PNG, JPG, WEBP</p>
+          </div>
+          <p id="fileName" class="text-xs text-sky-400 mt-2 truncate hidden"></p>
+        </div>
+
+        <!-- Model Type -->
+        <div>
+          <label for="modelType" class="block text-xs text-slate-400 mb-1">Model (Style)</label>
+          <select id="modelType" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-500">
+            <option value="art">Art / Ilustrasi / Anime (swin_unet/art)</option>
+            <option value="art_scan">Art Scan / Komik / Cetak (swin_unet/art_scan)</option>
+            <option value="photo">Foto Asli (swin_unet/photo)</option>
+          </select>
+        </div>
+
+        <!-- Scale Factor -->
+        <div>
+          <label for="scaleFactor" class="block text-xs text-slate-400 mb-1">Skala Pembesaran</label>
+          <select id="scaleFactor" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-500">
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+
+        <!-- Noise Reduction -->
+        <div>
+          <label for="noiseLevel" class="block text-xs text-slate-400 mb-1">
+            Noise Reduction: <span id="noiseLabel" class="text-sky-400 font-semibold">1 (Rendah)</span>
+          </label>
+          <input type="range" id="noiseLevel" min="-1" max="3" step="1" value="1" class="w-full accent-sky-500" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span>-1 (None)</span>
+            <span>0</span>
+            <span>1</span>
+            <span>2</span>
+            <span>3 (Max)</span>
+          </div>
+        </div>
+
+        <!-- Tombol Proses -->
+        <button
+          id="upscaleBtn"
+          disabled
+          class="w-full bg-sky-500 hover:bg-sky-400 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 font-semibold py-2.5 rounded-lg transition cursor-pointer disabled:cursor-not-allowed"
+        >
+          Mulai Upscale
+        </button>
+
+        <!-- Status -->
+        <div id="statusBox" class="hidden text-xs p-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-300"></div>
+      </section>
+
+      <!-- Panel Preview -->
+      <section class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Original -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold uppercase text-slate-400">Asli (Before)</span>
+            <span id="originalMeta" class="text-xs text-slate-500">-</span>
+          </div>
+          <div class="preview-box flex-1 bg-slate-950 rounded-lg flex items-center justify-center min-h-[300px] overflow-hidden p-2">
+            <img id="originalPreview" class="hidden rounded" alt="Original Preview" />
+            <span id="originalPlaceholder" class="text-xs text-slate-600">Belum ada gambar</span>
+          </div>
+        </div>
+
+        <!-- Upscaled -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold uppercase text-sky-400">Hasil (After)</span>
+            <span id="resultMeta" class="text-xs text-slate-500">-</span>
+          </div>
+          <div class="preview-box flex-1 bg-slate-950 rounded-lg flex items-center justify-center min-h-[300px] overflow-hidden p-2 relative">
+            <img id="resultPreview" class="hidden rounded" alt="Upscaled Preview" />
+            <span id="resultPlaceholder" class="text-xs text-slate-600">Hasil akan muncul di sini</span>
+            <div id="loader" class="hidden flex flex-col items-center gap-2">
+              <div class="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+              <span class="text-xs text-sky-400">Memproses dengan nunif...</span>
+            </div>
+          </div>
+          <a
+            id="downloadBtn"
+            href="#"
+            download="upscaled-nunif.png"
+            class="hidden mt-3 w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2 rounded-lg transition"
+          >
+            Download Hasil (PNG)
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
 
   <script>
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const fileName = document.getElementById('fileName');
+    const dropZone = document.getElementById('dropZone');
+    const imageInput = document.getElementById('imageInput');
+    const fileNameEl = document.getElementById('fileName');
     const upscaleBtn = document.getElementById('upscaleBtn');
+    const statusBox = document.getElementById('statusBox');
+    const noiseLevel = document.getElementById('noiseLevel');
+    const noiseLabel = document.getElementById('noiseLabel');
+
+    const originalPreview = document.getElementById('originalPreview');
+    const originalPlaceholder = document.getElementById('originalPlaceholder');
+    const originalMeta = document.getElementById('originalMeta');
+
+    const resultPreview = document.getElementById('resultPreview');
+    const resultPlaceholder = document.getElementById('resultPlaceholder');
+    const resultMeta = document.getElementById('resultMeta');
+    const loader = document.getElementById('loader');
     const downloadBtn = document.getElementById('downloadBtn');
-    const statusText = document.getElementById('statusText');
-    const placeholder = document.getElementById('placeholder');
-    const compareWrapper = document.getElementById('compareWrapper');
-    const beforeImg = document.getElementById('beforeImg');
-    const afterImg = document.getElementById('afterImg');
-    const afterLayer = document.getElementById('afterLayer');
-    const sliderControl = document.getElementById('sliderControl');
-    const compareSlider = document.getElementById('compareSlider');
-    const dimInfo = document.getElementById('dimInfo');
-    const demoMode = document.getElementById('demoMode');
 
     let selectedFile = null;
-    let originalDataUrl = null;
+    let currentResultUrl = null;
 
-    dropzone.addEventListener('click', () => fileInput.click());
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
+    const noiseMap = {
+      '-1': '-1 (Tanpa Denoise)',
+      '0': '0 (Sangat Rendah)',
+      '1': '1 (Rendah)',
+      '2': '2 (Sedang)',
+      '3': '3 (Tinggi)'
+    };
+
+    noiseLevel.addEventListener('input', () => {
+      noiseLabel.textContent = noiseMap[noiseLevel.value];
     });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
+
+    dropZone.addEventListener('click', () => imageInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+      dropZone.classList.add('dragover');
     });
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files.length) handleFile(fileInput.files[0]);
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        handleFile(e.target.files[0]);
+      }
     });
 
     function handleFile(file) {
       if (!file.type.startsWith('image/')) {
-        statusText.textContent = 'File harus berupa gambar.';
+        showStatus('File harus berupa gambar (PNG/JPG/WEBP).', true);
         return;
       }
       selectedFile = file;
-      fileName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      fileNameEl.textContent = file.name;
+      fileNameEl.classList.remove('hidden');
       upscaleBtn.disabled = false;
-      downloadBtn.style.display = 'none';
-      statusText.textContent = 'Siap diproses.';
+      hideStatus();
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        originalDataUrl = e.target.result;
-        beforeImg.src = originalDataUrl;
-        afterImg.src = originalDataUrl;
-        placeholder.style.display = 'none';
-        compareWrapper.style.display = 'block';
-        sliderControl.style.display = 'none';
-        afterLayer.style.clipPath = 'inset(0 0 0 100%)';
+      const objectUrl = URL.createObjectURL(file);
+      originalPreview.src = objectUrl;
+      originalPreview.classList.remove('hidden');
+      originalPlaceholder.classList.add('hidden');
+
+      originalPreview.onload = () => {
+        originalMeta.textContent = `${originalPreview.naturalWidth} x ${originalPreview.naturalHeight} px`;
       };
-      reader.readAsDataURL(file);
+
+      // Reset hasil sebelumnya
+      resultPreview.classList.add('hidden');
+      resultPlaceholder.classList.remove('hidden');
+      downloadBtn.classList.add('hidden');
+      resultMeta.textContent = '-';
     }
 
-    compareSlider.addEventListener('input', () => {
-      const val = compareSlider.value;
-      afterLayer.style.clipPath = `inset(0 0 0 ${100 - val}%)`;
-    });
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.classList.remove('hidden', 'text-red-400', 'border-red-800', 'text-emerald-400', 'border-emerald-800');
+      if (isError) {
+        statusBox.classList.add('text-red-400', 'border-red-800');
+      } else {
+        statusBox.classList.add('text-emerald-400', 'border-emerald-800');
+      }
+    }
+
+    function hideStatus() {
+      statusBox.classList.add('hidden');
+    }
 
     upscaleBtn.addEventListener('click', async () => {
       if (!selectedFile) return;
-      const scale = parseInt(document.getElementById('scale').value, 10);
-      const style = document.getElementById('style').value;
-      const noise = document.getElementById('noiseLevel').value;
+
       const apiUrl = document.getElementById('apiUrl').value.trim();
+      const scale = document.getElementById('scaleFactor').value;
+      const noise = document.getElementById('noiseLevel').value;
+      const style = document.getElementById('modelType').value;
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+      formData.append('scale', scale);
+      formData.append('noise', noise);
+      formData.append('style', style);
 
       upscaleBtn.disabled = true;
-      statusText.textContent = 'Sedang memproses gambar...';
+      resultPreview.classList.add('hidden');
+      resultPlaceholder.classList.add('hidden');
+      downloadBtn.classList.add('hidden');
+      loader.classList.remove('hidden');
+      hideStatus();
 
       try {
-        if (demoMode.checked) {
-          // Simulasi upscale menggunakan HTML5 Canvas (bukan model AI nunif asli)
-          const resultUrl = await simulateUpscale(originalDataUrl, scale);
-          showResult(resultUrl, `${scale}x (Simulasi Canvas)`);
-          statusText.textContent = 'Selesai (Mode Simulasi). Matikan centang simulasi untuk pakai server nunif.';
-        } else {
-          // Kirim ke backend Python nunif / waifu2x
-          const formData = new FormData();
-          formData.append('file', selectedFile);
-          formData.append('style', style);
-          formData.append('noise_level', noise);
-          formData.append('scale', scale);
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          body: formData
+        });
 
-          const res = await fetch(apiUrl, { method: 'POST', body: formData });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const blob = await res.blob();
-          const resultUrl = URL.createObjectURL(blob);
-          showResult(resultUrl, `${scale}x (Nunif API)`);
-          statusText.textContent = 'Upscale berhasil dari server nunif!';
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`Server error (${response.status}): ${errText}`);
         }
+
+        const blob = await response.blob();
+        if (currentResultUrl) URL.revokeObjectURL(currentResultUrl);
+        currentResultUrl = URL.createObjectURL(blob);
+
+        resultPreview.src = currentResultUrl;
+        resultPreview.classList.remove('hidden');
+        resultPreview.onload = () => {
+          resultMeta.textContent = `${resultPreview.naturalWidth} x ${resultPreview.naturalHeight} px`;
+        };
+
+        const baseName = selectedFile.name.replace(/\.[^/.]+$/, '');
+        downloadBtn.href = currentResultUrl;
+        downloadBtn.download = `${baseName}_${scale}x_nunif.png`;
+        downloadBtn.classList.remove('hidden');
+        showStatus('Berhasil! Gambar selesai di-upscale.');
       } catch (err) {
-        statusText.textContent = `Gagal terhubung ke API (${err.message}). Pastikan server Python sudah jalan.`;
+        resultPlaceholder.classList.remove('hidden');
+        showStatus(`Gagal terhubung ke backend: ${err.message}. Pastikan app.py sedang berjalan.`, true);
       } finally {
+        loader.classList.add('hidden');
         upscaleBtn.disabled = false;
       }
     });
-
-    function showResult(url, label) {
-      afterImg.src = url;
-      downloadBtn.href = url;
-      downloadBtn.download = `nunif_upscaled_${selectedFile.name.replace(/\.[^/.]+$/, '')}.png`;
-      downloadBtn.style.display = 'inline-block';
-      sliderControl.style.display = 'block';
-      compareSlider.value = 50;
-      afterLayer.style.clipPath = 'inset(0 0 0 50%)';
-      dimInfo.textContent = label;
-    }
-
-    function simulateUpscale(dataUrl, scale) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext('2d');
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.src = dataUrl;
-      });
-    }
   </script>
 </body>
 </html>
